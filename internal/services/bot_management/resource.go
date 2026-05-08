@@ -71,7 +71,7 @@ func (r *BotManagementResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
-	
+
 	res := new(http.Response)
 	_, err = r.client.BotManagement.Update(
 		ctx,
@@ -86,7 +86,7 @@ func (r *BotManagementResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	
+
 	bytes, _ := io.ReadAll(res.Body)
 	var env BotManagementResultEnvelope
 	err = json.Unmarshal(bytes, &env)
@@ -94,7 +94,7 @@ func (r *BotManagementResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	
+
 	// Update the state from API response
 	data.UpdateFromAPIModel(env.Result)
 	data.ID = data.ZoneID
@@ -111,14 +111,6 @@ func (r *BotManagementResource) Update(ctx context.Context, req resource.UpdateR
 		return
 	}
 
-	var state *BotManagementModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
 	// Convert Terraform model to API model
 	apiModel := data.ToAPIModel()
 	dataBytes, err := json.Marshal(apiModel)
@@ -126,7 +118,7 @@ func (r *BotManagementResource) Update(ctx context.Context, req resource.UpdateR
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
-	
+
 	res := new(http.Response)
 	_, err = r.client.BotManagement.Update(
 		ctx,
@@ -141,17 +133,18 @@ func (r *BotManagementResource) Update(ctx context.Context, req resource.UpdateR
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	
+
 	bytes, _ := io.ReadAll(res.Body)
-	var env BotManagementResultEnvelope
+	env := BotManagementResultEnvelope{Result: apiModel}
 	err = json.Unmarshal(bytes, &env)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	
-	// Start with current state, then update from API response (preserves values for missing fields)
-	*data = *state
+
+	// Overlay the API response onto the desired plan. Some Bot Management fields are accepted
+	// by the API but omitted from responses for some zone entitlements; keeping the plan as
+	// the base preserves configured values that would otherwise produce perpetual diffs.
 	data.UpdateFromAPIModel(env.Result)
 	data.ID = data.ZoneID
 
@@ -185,7 +178,7 @@ func (r *BotManagementResource) Read(ctx context.Context, req resource.ReadReque
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	
+
 	bytes, _ := io.ReadAll(res.Body)
 	var env BotManagementResultEnvelope
 	err = json.Unmarshal(bytes, &env)
@@ -193,7 +186,7 @@ func (r *BotManagementResource) Read(ctx context.Context, req resource.ReadReque
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	
+
 	// Update the state from API response (preserves existing values for missing fields)
 	data.UpdateFromAPIModel(env.Result)
 	data.ID = data.ZoneID
@@ -234,7 +227,7 @@ func (r *BotManagementResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	
+
 	bytes, _ := io.ReadAll(res.Body)
 	var env BotManagementResultEnvelope
 	err = json.Unmarshal(bytes, &env)
@@ -242,7 +235,7 @@ func (r *BotManagementResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	
+
 	// Update the state from API response
 	data.UpdateFromAPIModel(env.Result)
 	data.ID = data.ZoneID
